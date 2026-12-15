@@ -43,3 +43,7 @@ __pycache__/
 /proveedores_data.json
 /ver_proveedores.py
 /ver_proveedores.bat
+
+# Adjuntos y conversaciones de Freebuff: son cosa de la app, no del dashboard.
+# No se suben aunque la carpeta exista en local.
+.cloud-attachments/
