@@ -42,13 +42,12 @@ import datetime as _dt
 _NOW = _dt.datetime.now()
 YEAR = int(os.environ.get('ECOSTRUCT_YEAR') or _NOW.year)
 CURRENT_YEAR = YEAR  # solo se cuentan facturas de este año
-# Meses con datos: años pasados = 12, año en curso = mes actual, años futuros = 0
-if YEAR < _NOW.year:
-    CURRENT_MONTH = 12
-elif YEAR == _NOW.year:
+# Meses con datos: año en curso = mes actual; los demas años (pasados o
+# futuros) = 12, para poder meter y ver datos de un año nuevo antes de que llegue.
+if YEAR == _NOW.year:
     CURRENT_MONTH = _NOW.month
 else:
-    CURRENT_MONTH = 0
+    CURRENT_MONTH = 12
 
 # ===== 1. CERTIFICACIONES POR MESES <AÑO> =====
 certificaciones = []
