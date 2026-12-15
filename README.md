@@ -26,8 +26,10 @@ Los único que tienes que mantener tú. Van en la carpeta [`dashboard/`](dashboa
 | Archivo | Qué contiene | Formato |
 |---|---|---|
 | `ECO_STRUCT_-_Workspace_Gastos.csv` | Todas las facturas de gastos (directos, generales y vehículos) | CSV separated por `;`, codificación **latin-1** |
-| `CERTIFICACIONES POR MESES 2026.xlsx` | Certificaciones de cada obra, mes a mes. Fila 1 = título, fila 2 = meses, datos desde la fila 4. Columna N = total, columna O = importe | Excel |
-| `GASTOS MANO DE OBRA POR MESES 2026.xlsx` | Horas de mano de obra por obra y mes. Columna 15 = precio/hora, 16 = suma de horas, 17 = gasto total | Excel |
+| `CERTIFICACIONES POR MESES <año>.xlsx` | Certificaciones de cada obra, mes a mes. Fila 1 = título, fila 2 = meses, datos desde la fila 4. Columna N = total, columna O = importe | Excel |
+| `GASTOS MANO DE OBRA POR MESES <año>.xlsx` | Horas de mano de obra por obra y mes. Columna 15 = precio/hora, 16 = suma de horas, 17 = gasto total | Excel |
+
+Hay un par de Excel por año: `... 2026.xlsx`, `... 2027.xlsx`, etc.
 
 > ⚠️ El CSV **no** es UTF-8. Si lo abres y lo guardas desde Excel, déjalo en
 > "CSV (separado por punto y coma)" y no lo conviertas, o las tildes se
@@ -37,7 +39,8 @@ Los único que tienes que mantener tú. Van en la carpeta [`dashboard/`](dashboa
 
 ## Reglas de cálculo
 
-- Solo se trabaja el año en curso. **No se incluyen facturas de otros años.**
+- Cada año se calcula por separado, con sus 12 meses. Las facturas se reparten por el año de su fecha: cada año cuenta solo sus propias facturas.
+- El **año principal** es el más reciente con datos. Sus dashboards son `dashboard.html` y `dashboard_v2.html`. Los demás años van en `dashboard_<año>.html` y `dashboard_v2_<año>.html`, y se abren desde el selector **Año** de la cabecera.
 - Se usa la columna **"Fecha"** para decidir el mes de cada factura.
 - **Certificaciones:** se leen del xlsx y se agrupan por obra.
 - **Mano de obra:** se lee del xlsx, con el precio/hora de la propia columna 15 (actualmente 17,00 €/h). Si en el xlsx hubiera precios distintos, se avisa y cada obra usa el suyo.
@@ -120,7 +123,9 @@ una **copia** del proyecto, no pisará la copia de seguridad real.
 
 | Archivo | Para qué sirve |
 |---|---|
-| `extraer_datos.py` | Extrae y normaliza todo. Es el corazón del proyecto. |
+| `extraer_datos.py` | Extrae y normaliza un año (variable `ECOSTRUCT_YEAR`). Es el corazón del proyecto. |
+| `actualizar_datos.py` | Extrae y regenera los dashboards de todos los años. Es lo que llama `actualizar.bat`. |
+| `crear_plantilla_anio.py` | Crea los Excel de un año nuevo copiando la estructura del anterior. |
 | `regenerar_dashboard.py` | Genera `dashboard.html` (V1). |
 | `regenerar_dashboard_v2.py` | Genera `dashboard_v2.html` (V2). |
 | `crear_excel_completo.py` | Genera `ECO_STRUCT_Datos.xlsx`. |

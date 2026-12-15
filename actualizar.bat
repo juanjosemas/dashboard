@@ -4,20 +4,20 @@ echo ============================================
 echo   ECO STRUCT - Actualizar Dashboard
 echo ============================================
 echo.
-echo [1/4] Extrayendo datos frescos...
+echo [1/4] Extrayendo datos y regenerando dashboards (todos los anos)...
 echo.
 
-python extraer_datos.py
+python actualizar_datos.py
 
 if %ERRORLEVEL% NEQ 0 (
     echo.
-    echo ERROR: No se pudieron extraer los datos.
+    echo ERROR: No se pudieron extraer los datos o regenerar los dashboards.
 echo.
     pause
     exit /b 1
 )
 
-echo OK: Datos extraidos correctamente.
+echo OK: Datos y dashboards actualizados.
 echo.
 
 if exist INFORME_HUERFANAS.txt (
@@ -29,30 +29,7 @@ if exist INFORME_HUERFANAS.txt (
     echo.
 )
 
-echo [2/4] Regenerando dashboards...
-echo.
-
-python regenerar_dashboard.py
-
-if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo ERROR: No se pudo regenerar el dashboard.
-    echo Verifica que Python este instalado y accesible.
-    echo.
-    pause
-    exit /b 1
-)
-
-echo.
-echo OK: Dashboard v1 actualizado.
-echo.
-
-echo Generando pdf_func.js desde v1...
-python -c "f=open('dashboard.html','r',encoding='utf-8');c=f.read();f.close();s=c.find('function generatePDF(){');e=c.find('</script>',s);js=c[s:e];ls=[l.rstrip() for l in js.split(chr(10)) if l.strip()];open('pdf_func.js','w',encoding='utf-8').write(chr(10).join(ls));print('OK: pdf_func.js actualizado -',len(ls),'lineas')"
-
-python regenerar_dashboard_v2.py
-
-echo OK: Dashboard v2 actualizado.
+echo [2/4] Dashboards ya regenerados en el paso 1.
 echo.
 
 echo [3/5] Regenerando Excel...

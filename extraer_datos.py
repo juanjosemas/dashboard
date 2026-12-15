@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Extrae todos los datos de los 3 CSV a datos_ecostruct.json
+Extrae todos los datos de los 3 CSV a datos_ecostruct_<AÑO>.json
 Incluye datos por mes para filtrado mensual.
-Solo trabaja con año 2026.
+El año se elige con la variable de entorno ECOSTRUCT_YEAR (por defecto, el actual).
 """
 import csv
 import io
@@ -37,19 +37,31 @@ MONTH_NAMES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
 MONTH_ES = {1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio',
             7: 'Julio', 8: 'Agosto', 9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'}
 
-# Current month - only count data up to this month
+# Año de trabajo: variable de entorno ECOSTRUCT_YEAR (por defecto, el año actual)
 import datetime as _dt
-CURRENT_MONTH = _dt.datetime.now().month  # e.g. 9 for September
-CURRENT_YEAR = _dt.datetime.now().year  # Only count invoices from current year
+_NOW = _dt.datetime.now()
+YEAR = int(os.environ.get('ECOSTRUCT_YEAR') or _NOW.year)
+CURRENT_YEAR = YEAR  # solo se cuentan facturas de este año
+# Meses con datos: años pasados = 12, año en curso = mes actual, años futuros = 0
+if YEAR < _NOW.year:
+    CURRENT_MONTH = 12
+elif YEAR == _NOW.year:
+    CURRENT_MONTH = _NOW.month
+else:
+    CURRENT_MONTH = 0
 
-# ===== 1. CERTIFICACIONES POR MESES 2026 =====
+# ===== 1. CERTIFICACIONES POR MESES <AÑO> =====
 certificaciones = []
 cert_by_month = {}  # {month_num: {name: amount}}
-cert_xlsx_path = DASH + r'\CERTIFICACIONES POR MESES 2026.xlsx'
-wb_cert = openpyxl.load_workbook(cert_xlsx_path, data_only=True)
-ws_cert = wb_cert.active
+cert_xlsx_path = os.path.join(DASH, 'CERTIFICACIONES POR MESES %d.xlsx' % YEAR)
+try:
+    wb_cert = openpyxl.load_workbook(cert_xlsx_path, data_only=True)
+    ws_cert = wb_cert.active
+except Exception:
+    ws_cert = None
+    print('AVISO: no existe %s; el año %d se queda sin certificaciones.' % (cert_xlsx_path, YEAR))
 
-for row_idx in range(4, ws_cert.max_row + 1):
+for row_idx in (range(4, ws_cert.max_row + 1) if ws_cert is not None else []):
     proyecto = str(ws_cert.cell(row_idx, 1).value or '').strip()
     if not proyecto:
         continue
@@ -67,18 +79,22 @@ for row_idx in range(4, ws_cert.max_row + 1):
     # Use sum of months up to current month
     importe_filtrado = sum(meses.values())
     if importe_filtrado > 0 and proyecto:
-        certificaciones.append({'nombre': proyecto, 'importe': importe_filtrado, 'year': '2026', 'meses': meses})
+        certificaciones.append({'nombre': proyecto, 'importe': importe_filtrado, 'year': str(YEAR), 'meses': meses})
     elif proyecto:
-        certificaciones.append({'nombre': proyecto, 'importe': 0, 'year': '2026', 'meses': {}})
+        certificaciones.append({'nombre': proyecto, 'importe': 0, 'year': str(YEAR), 'meses': {}})
 
-# ===== 2. MANO DE OBRA POR MESES 2026 =====
+# ===== 2. MANO DE OBRA POR MESES <AÑO> =====
 mano_obra_all = []
 mo_by_month = {}  # {month_num: [{proyecto, horas, tarifa, coste}]}
-mo_xlsx_path = DASH + r'\GASTOS MANO DE OBRA POR MESES 2026.xlsx'
-wb_mo = openpyxl.load_workbook(mo_xlsx_path, data_only=True)
-ws_mo = wb_mo.active
+mo_xlsx_path = os.path.join(DASH, 'GASTOS MANO DE OBRA POR MESES %d.xlsx' % YEAR)
+try:
+    wb_mo = openpyxl.load_workbook(mo_xlsx_path, data_only=True)
+    ws_mo = wb_mo.active
+except Exception:
+    ws_mo = None
+    print('AVISO: no existe %s; el año %d se queda sin mano de obra.' % (mo_xlsx_path, YEAR))
 
-for row_idx in range(4, ws_mo.max_row + 1):
+for row_idx in (range(4, ws_mo.max_row + 1) if ws_mo is not None else []):
     proyecto = str(ws_mo.cell(row_idx, 1).value or '').strip()
     if not proyecto:
         continue
@@ -123,7 +139,7 @@ for row_idx in range(4, ws_mo.max_row + 1):
             tarifa = coste_filtrado / horas_filtradas if horas_filtradas > 0 else 0
         mano_obra_all.append({
             'proyecto': proyecto, 'horas': horas_filtradas, 'tarifa': tarifa,
-            'coste': round(coste_filtrado, 2), 'year': 2026, 'meses': meses
+            'coste': round(coste_filtrado, 2), 'year': YEAR, 'meses': meses
         })
 
 # ===== 3. CSV GASTOS =====
@@ -626,7 +642,7 @@ for _p in proyectos_all:
 huerfanas.sort(key=lambda x: -x['gastos_directos'])
 huerfanas_total = sum(h['gastos_directos'] for h in huerfanas)
 
-with open(BASE + r'\INFORME_HUERFANAS.txt', 'w', encoding='utf-8') as _hf:
+with open(os.path.join(BASE, 'INFORME_HUERFANAS_%d.txt' % YEAR), 'w', encoding='utf-8') as _hf:
     _hf.write('INFORME DE FACTURAS HUERFANAS - %s\n' % CURRENT_YEAR)
     _hf.write('=' * 78 + '\n\n')
     _hf.write('Obras con gastos directos pero sin certificacion ni mano de obra asociadas.\n')
@@ -688,15 +704,15 @@ output = {
     'huerfanas': huerfanas,
     'huerfanas_total': round(huerfanas_total, 2),
     'mano_obra_all': mano_obra_all,
-    'available_years': ['2026'],
+    'available_years': [str(YEAR)],
     'monthly_data': monthly_data,
     'logo_b64': _logo_b64,
 }
 
-with open(BASE + r'\datos_ecostruct.json', 'w', encoding='utf-8') as f:
+with open(os.path.join(BASE, 'datos_ecostruct_%d.json' % YEAR), 'w', encoding='utf-8') as f:
     json.dump(output, f, ensure_ascii=False, default=str)
 
-print("datos_ecostruct.json generado correctamente")
+print("datos_ecostruct_%d.json generado correctamente" % YEAR)
 print("  Certificaciones: {:,.2f} EUR".format(sum_cert))
 print("  Gastos Directos: {:,.2f} EUR".format(sum_directos))
 print("  Gastos Comunes:  {:,.2f} EUR".format(total_gastos_comunes))

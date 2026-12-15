@@ -8,12 +8,26 @@ import json
 import os
 import re
 import datetime as _dt
-_CURRENT_YEAR = _dt.datetime.now().year
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
+# Año de trabajo: ECOSTRUCT_YEAR (por defecto, el año principal de anios.json)
+_ANIOS_PATH = os.path.join(BASE, 'anios.json')
+try:
+    with open(_ANIOS_PATH, 'r', encoding='utf-8') as _af:
+        _ANIOS = json.load(_af)
+except Exception:
+    _ANIOS = {}
+YEAR = int(os.environ.get('ECOSTRUCT_YEAR') or _ANIOS.get('main') or _dt.datetime.now().year)
+MAIN_YEAR = int(_ANIOS.get('main') or YEAR)
+YEARS = sorted({int(y) for y in _ANIOS.get('years', [])} | {YEAR})
+_CURRENT_YEAR = YEAR
+
 # Load data
-with open(BASE + r'\datos_ecostruct.json', 'r', encoding='utf-8') as f:
+_data_path = os.path.join(BASE, 'datos_ecostruct_%d.json' % YEAR)
+if not os.path.exists(_data_path):
+    _data_path = os.path.join(BASE, 'datos_ecostruct.json')
+with open(_data_path, 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 proyectos_data = data['proyectos_data']
@@ -208,8 +222,12 @@ lines.append('  <button class="tab-btn" onclick="showTab(\'gastosGen\')">Gastos 
 lines.append('  <button class="tab-btn" onclick="showTab(\'manoObra\')">Mano de Obra</button>')
 lines.append('  <button class="tab-btn" onclick="showTab(\'facturasObra\')">Facturas por Obra (%d)</button>' % total_facturas_dir)
 # Year label + PDF
-lines.append('  <div style="margin-left:auto;display:flex;align-items:center;gap:8px">')
-lines.append('    <span style="font-size:0.7rem;color:var(--text);font-weight:700;background:rgba(212,116,44,0.1);padding:4px 12px;border-radius:6px;border:1px solid rgba(212,116,44,0.3)">A\u00d1o: 2026</span>')
+lines.append('  <div style="margin-left:auto;display:flex;align-items:center;gap:6px">')
+lines.append('    <span style="font-size:0.65rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-weight:600">Año:</span>')
+for _y in YEARS:
+    _href = 'dashboard_v2.html' if _y == MAIN_YEAR else 'dashboard_v2_%d.html' % _y
+    _cls = 'year-btn active' if _y == YEAR else 'year-btn'
+    lines.append('    <a class="%s" href="%s" style="text-decoration:none">%d</a>' % (_cls, _href, _y))
 lines.append('  </div>')
 lines.append('</div>')
 # Month + Project selector row
@@ -242,7 +260,7 @@ if _huerfanas:
     lines.append('  <div class="card" style="border-left:3px solid var(--red);margin-bottom:16px">')
     lines.append('    <div style="font-weight:700;color:var(--red);font-size:0.8rem;margin-bottom:6px">&#9888; %d obra(s) con facturas pero sin certificacion &mdash; %s EUR</div>' % (
         len(_huerfanas), "{:,.2f}".format(_h_total).replace(',', 'X').replace('.', ',').replace('X', '.')))
-    lines.append('    <div style="font-size:0.72rem;color:var(--text2)">Estas obras no aparecen en <em>CERTIFICACIONES POR MESES 2026.xlsx</em>. Suele significar que su nombre en el CSV de gastos no cuadra con el del xlsx y las facturas quedan en una entrada aparte. El detalle esta en <code>INFORME_HUERFANAS.txt</code>.</div>')
+    lines.append('    <div style="font-size:0.72rem;color:var(--text2)">Estas obras no aparecen en <em>CERTIFICACIONES POR MESES %d.xlsx</em>.' % YEAR + ' Suele significar que su nombre en el CSV de gastos no cuadra con el del xlsx y las facturas quedan en una entrada aparte. El detalle esta en <code>INFORME_HUERFANAS.txt</code>.</div>')
     lines.append('    <ul style="margin:8px 0 0 16px;font-size:0.72rem;color:var(--text2)">')
     for _p in _huerfanas[:8]:
         lines.append('      <li>%s &mdash; %s EUR (%d facturas)</li>' % (
@@ -445,22 +463,22 @@ lines.append('<div class="tab-content" id="tab-manoObra">')
 lines.append('  <div class="card"><div class="card-title">Mano de Obra - Desglose por Proyecto</div>')
 lines.append('    <p style="font-size:0.8rem;color:var(--text2);margin-bottom:12px">Tarifa: 17 EUR/hora</p>')
 lines.append('    <table><thead><tr><th>Proyecto</th><th class="num">Horas</th><th class="num">Tarifa</th><th class="num">Coste Total</th></tr></thead><tbody>')
-mo_2026 = [m for m in mano_obra_all if m['year'] == 2026]
-mo_2025 = [m for m in mano_obra_all if m['year'] == 2025]
-for m in mo_2026:
+mo_year = [m for m in mano_obra_all if m['year'] == YEAR]
+mo_prev = [m for m in mano_obra_all if m['year'] == YEAR - 1]
+for m in mo_year:
     tarifa_str = '%d,00' % m['tarifa'] if m['tarifa'] > 0 else 'N/A'
     lines.append('<tr><td>%s</td><td class="num">%d</td><td class="num">%s</td><td class="num">%s</td></tr>' % (m['proyecto'], m['horas'], tarifa_str, fmt(mo_cost(m) if m['tarifa'] > 0 else m['coste'])))
-h26 = sum(m['horas'] for m in mo_2026)
-c26 = sum((m['horas'] * m['tarifa']) if m['tarifa'] > 0 else m['coste'] for m in mo_2026)
-lines.append('<tr class="total-row"><td>SUBTOTAL 2026</td><td class="num">%d</td><td class="num"></td><td class="num">%s</td></tr>' % (h26, fmt(c26)))
-if mo_2025:
-    lines.append('<tr><td colspan="4" style="background:var(--card2);font-weight:600;padding-top:12px">ANO 2025</td></tr>')
-    for m in mo_2025:
+h26 = sum(m['horas'] for m in mo_year)
+c26 = sum((m['horas'] * m['tarifa']) if m['tarifa'] > 0 else m['coste'] for m in mo_year)
+lines.append('<tr class="total-row"><td>SUBTOTAL %d</td><td class="num">%d</td><td class="num"></td><td class="num">%s</td></tr>' % (YEAR, h26, fmt(c26)))
+if mo_prev:
+    lines.append('<tr><td colspan="4" style="background:var(--card2);font-weight:600;padding-top:12px">ANO %d</td></tr>' % (YEAR - 1))
+    for m in mo_prev:
         tarifa_str = '%d,00' % m['tarifa'] if m['tarifa'] > 0 else 'N/A'
         lines.append('<tr><td>%s</td><td class="num">%d</td><td class="num">%s</td><td class="num">%s</td></tr>' % (m['proyecto'], m['horas'], tarifa_str, fmt(mo_cost(m) if m['tarifa'] > 0 else m['coste'])))
-    h25 = sum(m['horas'] for m in mo_2025)
-    c25 = sum((m['horas'] * m['tarifa']) if m['tarifa'] > 0 else m['coste'] for m in mo_2025)
-    lines.append('<tr class="total-row"><td>SUBTOTAL 2025</td><td class="num">%d</td><td class="num"></td><td class="num">%s</td></tr>' % (h25, fmt(c25)))
+    h25 = sum(m['horas'] for m in mo_prev)
+    c25 = sum((m['horas'] * m['tarifa']) if m['tarifa'] > 0 else m['coste'] for m in mo_prev)
+    lines.append('<tr class="total-row"><td>SUBTOTAL %d</td><td class="num">%d</td><td class="num"></td><td class="num">%s</td></tr>' % (YEAR - 1, h25, fmt(c25)))
     lines.append('<tr class="total-row" style="border-top:2px solid var(--accent)"><td>TOTAL COMBINADO</td><td class="num">%d</td><td class="num"></td><td class="num">%s</td></tr>' % (h26+h25, fmt(c26+c25)))
 lines.append('</tbody></table></div></div>')
 
@@ -577,10 +595,11 @@ lines.append('</body>')
 lines.append('</html>')
 
 html = '\n'.join(lines)
-with open(BASE + r'\dashboard_v2.html', 'w', encoding='utf-8') as f:
+_out_name = 'dashboard_v2.html' if YEAR == MAIN_YEAR else 'dashboard_v2_%d.html' % YEAR
+with open(os.path.join(BASE, _out_name), 'w', encoding='utf-8') as f:
     f.write(html)
 
-print("dashboard_v2.html generado correctamente")
+print("%s generado correctamente" % _out_name)
 print("  Estilo: Corporativo oscuro moderno")
 print("  Certificaciones: {:,.2f} EUR".format(sum_cert))
 print("  Gastos Directos: {:,.2f} EUR".format(sum_directos))

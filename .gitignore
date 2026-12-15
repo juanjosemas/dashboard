@@ -3,6 +3,7 @@ COPIA_SEGURIDAD_DASHBOARD.zip
 
 # Informes generados en cada actualización
 INFORME_HUERFANAS.txt
+INFORME_HUERFANAS_*.txt
 
 # Temporales de Google Drive, Python y la app
 # ~$ son los ficheros de bloqueo que crea Excel al abrir un xlsx: no sirven de nada
