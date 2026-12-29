@@ -7,7 +7,7 @@ carpeta de red ni de ningún servidor.
 - **Dashboard en línea:** <https://juanjosemas.github.io/dashboard/>
 - **Versión clásica (V1):** [`dashboard.html`](dashboard.html)
 - **Versión corporativa oscura (V2):** [`dashboard_v2.html`](dashboard_v2.html) — es la que abre `index.html`
-- **Excel de trabajo:** [`ECO_STRUCT_Datos.xlsx`](ECO_STRUCT_Datos.xlsx)
+- **Excel de trabajo:** [`ECO_STRUCT_Datos.xlsx`](ECO_STRUCT_Datos.xlsx) (año principal) y `ECO_STRUCT_Datos_<año>.xlsx` (los demás años, p. ej. `ECO_STRUCT_Datos_2027.xlsx`)
 
 ---
 
@@ -106,7 +106,7 @@ como obra sin certificación para que su coste tampoco se pierda.
 | 2 | `regenerar_dashboard.py` → genera `dashboard.html` (V1) |
 | 2 | extrae `pdf_func.js` del V1 (para el botón de PDF por obra) |
 | 2 | `regenerar_dashboard_v2.py` → genera `dashboard_v2.html` (V2) |
-| 3 | `crear_excel_completo.py` → genera `ECO_STRUCT_Datos.xlsx` |
+| 3 | `crear_excel_completo.py` → genera el Excel de cada año: `ECO_STRUCT_Datos.xlsx` (año principal) y `ECO_STRUCT_Datos_<año>.xlsx` (los demás) |
 | 4 | `crear_copia_drive.py` → crea el ZIP y lo sube a Google Drive |
 | 5 | Pregunta si quieres subir a GitHub (`subir_a_github.bat`) |
 
@@ -128,7 +128,7 @@ una **copia** del proyecto, no pisará la copia de seguridad real.
 | `crear_plantilla_anio.py` | Crea los Excel de un año nuevo copiando la estructura del anterior. |
 | `regenerar_dashboard.py` | Genera `dashboard.html` (V1). |
 | `regenerar_dashboard_v2.py` | Genera `dashboard_v2.html` (V2). |
-| `crear_excel_completo.py` | Genera `ECO_STRUCT_Datos.xlsx`. |
+| `crear_excel_completo.py` | Genera el Excel de cada año (variable `ECOSTRUCT_YEAR`). |
 | `crear_copia_drive.py` | ZIP de seguridad + sincronización con Drive. |
 | `subir_a_github.bat` | `git add` + commit + push a GitHub Pages. |
 | `gen_switchyear.py` | Genera el selector de año del dashboard. |

@@ -33,7 +33,7 @@ if exist INFORME_HUERFANAS.txt (
 echo [2/4] Dashboards ya regenerados en el paso 1.
 echo.
 
-echo [3/5] Regenerando Excel...
+echo [3/5] Regenerando Excel de todos los anios...
 echo.
 
 python crear_excel_completo.py

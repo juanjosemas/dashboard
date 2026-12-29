@@ -24,6 +24,45 @@ DASH = os.path.join(BASE, 'dashboard')
 CSV_FILE = os.path.join(DASH, 'ECO_STRUCT_-_Workspace_Gastos.xlsx')
 
 # ============================================================
+# AÑO DE TRABAJO (igual que en extraer_datos.py)
+# - Sin ECOSTRUCT_YEAR: se ejecuta una vez por cada año detectado en dashboard/
+#   y crea el Excel de cada uno.
+# - Con ECOSTRUCT_YEAR: crea solo el Excel de ese año.
+# El año principal (anios.json) se guarda como ECO_STRUCT_Datos.xlsx;
+# los demás, como ECO_STRUCT_Datos_<año>.xlsx.
+# ============================================================
+import datetime as _dt_of
+import glob as _glob
+import json as _json
+import subprocess as _sp
+import sys as _sys
+
+def _anios_detectados():
+    anios = set()
+    for patron in ('CERTIFICACIONES POR MESES *.xlsx', 'GASTOS MANO DE OBRA POR MESES *.xlsx'):
+        for ruta in _glob.glob(os.path.join(DASH, patron)):
+            m = re.search(r'(\d{4})\.xlsx$', ruta)
+            if m:
+                anios.add(int(m.group(1)))
+    anios.add(_dt_of.datetime.now().year)
+    return sorted(anios)
+
+if not os.environ.get('ECOSTRUCT_YEAR'):
+    _fallo = 0
+    for _a in _anios_detectados():
+        print('\n===== EXCEL AÑO %d =====' % _a)
+        _r = _sp.run([_sys.executable, os.path.abspath(__file__)],
+                     env=dict(os.environ, ECOSTRUCT_YEAR=str(_a)), cwd=BASE)
+        if _r.returncode != 0:
+            _fallo = 1
+    _sys.exit(_fallo)
+
+YEAR = int(os.environ.get('ECOSTRUCT_YEAR'))
+_NOW = _dt_of.datetime.now()
+# Meses con datos: año en curso = mes actual; los demás = 12 (igual que extraer_datos.py)
+CURRENT_MONTH = _NOW.month if YEAR == _NOW.year else 12
+
+# ============================================================
 # CERTIFICACIONES - Leido desde CSV
 # ============================================================
 def _parse_euro_amount(s):
@@ -43,7 +82,7 @@ def _parse_euro_amount(s):
         return 0.0
 
 cert_data = []
-_cert_xlsx_path = os.path.join(DASH, 'CERTIFICACIONES POR MESES 2026.xlsx')
+_cert_xlsx_path = os.path.join(DASH, 'CERTIFICACIONES POR MESES %d.xlsx' % YEAR)
 _wb_cert = _openpyxl.load_workbook(_cert_xlsx_path, data_only=True)
 _ws_cert = _wb_cert.active
 for _row_idx in range(4, _ws_cert.max_row + 1):
@@ -58,7 +97,7 @@ for _row_idx in range(4, _ws_cert.max_row + 1):
     if _cimporte <= 0:
         _cimporte = sum(
             _parse_euro_amount(_ws_cert.cell(_row_idx, _c).value) or 0
-            for _c in range(2, 14)
+            for _c in range(2, 2 + CURRENT_MONTH)
         )
     if _cimporte > 0 and _cnombre:
         cert_data.append((_cnombre, _cimporte, ""))
@@ -209,11 +248,11 @@ for row in reader:
     _f_yr = _fp[2] if len(_fp) == 3 else ''
     _f_month = int(_fp[1]) if len(_fp) >= 2 and _fp[1].isdigit() else 0
     import datetime as _dtyr
-    _current_year = _dtyr.datetime.now().year
+    _current_year = YEAR
     _current_month = _dtyr.datetime.now().month
     if _f_yr and _f_yr != str(_current_year):
         continue
-    if _f_month > _current_month:
+    if _f_month > CURRENT_MONTH:
         continue
 
     entry = {'cod': cod, 'fecha': fecha, 'titulo': titulo, 'proveedor': proveedor, 'importe': importe, 'proyecto': proyecto, 'estado': estado}
@@ -302,7 +341,7 @@ huerfanas_mo = []
 # MANO DE OBRA - Leido desde CSV
 # ============================================================
 mo_data = []
-_mo_xlsx_path = os.path.join(DASH, 'GASTOS MANO DE OBRA POR MESES 2026.xlsx')
+_mo_xlsx_path = os.path.join(DASH, 'GASTOS MANO DE OBRA POR MESES %d.xlsx' % YEAR)
 _wb_mo = _openpyxl.load_workbook(_mo_xlsx_path, data_only=True)
 _ws_mo = _wb_mo.active
 for _row_idx in range(4, _ws_mo.max_row + 1):
@@ -321,13 +360,13 @@ for _row_idx in range(4, _ws_mo.max_row + 1):
         _mp_coste = _mp_horas * _mp_tarifa
     # If col 16 is also empty, sum monthly hours from columns 2-13
     if _mp_horas == 0 and _mp_coste == 0:
-        for _cmi in range(2, 14):
+        for _cmi in range(2, 2 + CURRENT_MONTH):
             _cmv = _ws_mo.cell(_row_idx, _cmi).value
             _mp_horas += int(_parse_euro_amount(_cmv)) if _cmv is not None else 0
         if _mp_horas > 0 and _mp_tarifa > 0:
             _mp_coste = _mp_horas * _mp_tarifa
     if _mp_horas > 0 or _mp_coste > 0:
-        mo_data.append((_mp_name, _mp_horas, 2026, _mp_coste, _mp_tarifa))
+        mo_data.append((_mp_name, _mp_horas, YEAR, _mp_coste, _mp_tarifa))
 
 if not mo_data:
     print("WARNING: No mano de obra data found in XLSX")
@@ -389,7 +428,7 @@ def style_total(ws, row, max_col, money_cols=None):
 ws = wb.active
 ws.title = "Certificaciones"
 ws.sheet_properties.tabColor = "3498DB"
-ws['A1'] = "CERTIFICACIONES A FECHA DE 31/08/2026"
+ws['A1'] = "CERTIFICACIONES - AÑO %d" % YEAR
 ws['A1'].font = title_font
 ws.merge_cells('A1:E1')
 for j, h in enumerate(["N", "Proyecto", "Certificacion (EUR)", "% del Total", "Observaciones"], 1):
@@ -708,7 +747,18 @@ wb.move_sheet("Resumen", offset=-6)
 # ============================================================
 # GUARDAR
 # ============================================================
-output = "ECO_STRUCT_Datos.xlsx"
+def _anio_principal():
+    try:
+        with open(os.path.join(BASE, 'anios.json'), 'r', encoding='utf-8') as f:
+            return int(_json.load(f).get('main'))
+    except Exception:
+        return None
+
+_principal = _anio_principal()
+if _principal is None or YEAR == _principal:
+    output = os.path.join(BASE, 'ECO_STRUCT_Datos.xlsx')
+else:
+    output = os.path.join(BASE, 'ECO_STRUCT_Datos_%d.xlsx' % YEAR)
 wb.save(output)
 print(f'\nExcel creado: {output}')
 print(f'  - Certificaciones: {len(cert_data)} proyectos')
