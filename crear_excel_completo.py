@@ -442,8 +442,8 @@ for i, (nombre, cert, obs) in enumerate(cert_data, start=4):
     ws.cell(row=i, column=5, value=obs)
 tr = 4 + len(cert_data)
 ws.cell(row=tr, column=2, value="TOTAL CERTIFICACIONES")
-ws.cell(row=tr, column=3).value = f'=SUM(C4:C{tr-1})'
-ws.cell(row=tr, column=4).value = f'=SUM(D4:D{tr-1})'
+ws.cell(row=tr, column=3).value = f'=SUM(C4:C{tr-1})' if cert_data else 0
+ws.cell(row=tr, column=4).value = f'=SUM(D4:D{tr-1})' if cert_data else 0
 style_rows(ws, 4, tr, 5, money_cols=[3])
 style_total(ws, tr, 5, money_cols=[3])
 ws.column_dimensions['A'].width = 6
@@ -471,7 +471,7 @@ for i, e in enumerate(gg_entries, start=4):
 
 tr_gg = 4 + len(gg_entries)
 ws_gg.cell(row=tr_gg, column=3, value="TOTAL GASTOS GENERALES")
-ws_gg.cell(row=tr_gg, column=5).value = f'=SUM(E4:E{tr_gg-1})'
+ws_gg.cell(row=tr_gg, column=5).value = f'=SUM(E4:E{tr_gg-1})' if gg_entries else 0
 style_rows(ws_gg, 4, tr_gg, 6, money_cols=[5])
 style_total(ws_gg, tr_gg, 6, money_cols=[5])
 ws_gg.column_dimensions['A'].width = 22
@@ -498,7 +498,7 @@ for i, e in enumerate(vh_entries, start=4):
     ws_vh.cell(row=i, column=5, value=e['importe'])
 tr_vh = 4 + len(vh_entries)
 ws_vh.cell(row=tr_vh, column=3, value="TOTAL VEHICULOS")
-ws_vh.cell(row=tr_vh, column=5).value = f'=SUM(E4:E{tr_vh-1})'
+ws_vh.cell(row=tr_vh, column=5).value = f'=SUM(E4:E{tr_vh-1})' if vh_entries else 0
 style_rows(ws_vh, 4, tr_vh, 6, money_cols=[5])
 style_total(ws_vh, tr_vh, 6, money_cols=[5])
 ws_vh.column_dimensions['A'].width = 22
@@ -548,8 +548,8 @@ for i, item in enumerate(mo_data, start=5):
     ws_mo.cell(row=i, column=5, value=anio)
 tr_mo = 5 + len(mo_data)
 ws_mo.cell(row=tr_mo, column=1, value="TOTAL MANO DE OBRA")
-ws_mo.cell(row=tr_mo, column=2).value = f'=SUM(B5:B{tr_mo-1})'
-ws_mo.cell(row=tr_mo, column=4).value = f'=SUM(D5:D{tr_mo-1})'
+ws_mo.cell(row=tr_mo, column=2).value = f'=SUM(B5:B{tr_mo-1})' if mo_data else 0
+ws_mo.cell(row=tr_mo, column=4).value = f'=SUM(D5:D{tr_mo-1})' if mo_data else 0
 for i in range(5, tr_mo):
     ws_mo.cell(row=i, column=6).value = f'=D{i}/D{tr_mo}'
 style_rows(ws_mo, 5, tr_mo, 6, money_cols=[3, 4])
@@ -576,7 +576,7 @@ for i, (nombre, imp) in enumerate(sorted_gd, start=4):
     ws_gd.cell(row=i, column=2, value=imp)
 tr_gd = 4 + len(sorted_gd)
 ws_gd.cell(row=tr_gd, column=1, value="TOTAL GASTOS DIRECTOS")
-ws_gd.cell(row=tr_gd, column=2).value = f'=SUM(B4:B{tr_gd-1})'
+ws_gd.cell(row=tr_gd, column=2).value = f'=SUM(B4:B{tr_gd-1})' if sorted_gd else 0
 style_rows(ws_gd, 4, tr_gd, 3, money_cols=[2])
 style_total(ws_gd, tr_gd, 3, money_cols=[2])
 ws_gd.column_dimensions['A'].width = 50
@@ -611,7 +611,7 @@ for i, e in enumerate(sorted_fo, start=4):
         ws_fo.cell(row=i, column=c).border = thin_border
 tr_fo = 4 + len(sorted_fo)
 ws_fo.cell(row=tr_fo, column=1, value="TOTAL FACTURAS POR OBRA")
-ws_fo.cell(row=tr_fo, column=7).value = f'=SUM(G4:G{tr_fo-1})'
+ws_fo.cell(row=tr_fo, column=7).value = f'=SUM(G4:G{tr_fo-1})' if sorted_fo else 0
 style_total(ws_fo, tr_fo, 7, money_cols=[7])
 ws_fo.column_dimensions['A'].width = 50
 ws_fo.column_dimensions['B'].width = 22
@@ -698,7 +698,7 @@ if _sin_cert:
 ws_res.cell(row=tr_res, column=1, value="TOTAL GENERAL")
 for c in range(2, 9):
     cl = get_column_letter(c)
-    ws_res.cell(row=tr_res, column=c).value = f"=SUM({cl}12:{cl}{tr_res-1})"
+    ws_res.cell(row=tr_res, column=c).value = (f"=SUM({cl}12:{cl}{tr_res-1})" if tr_res > 12 else 0)
 ws_res.cell(row=tr_res, column=9).value = f"=IF(B{tr_res}=0,0,G{tr_res}/B{tr_res})"
 style_rows(ws_res, 12, tr_res, 9, money_cols=[2, 4, 5, 6, 7, 8])
 style_total(ws_res, tr_res, 9, money_cols=[2, 4, 5, 6, 7, 8])
@@ -731,9 +731,9 @@ for i, cert_r in enumerate(cert_rows_range):
     ws_pr.cell(row=r, column=4).value = f"=C{r}*'Resumen'!B7"
 tr_pr = 6 + len(cert_data)
 ws_pr.cell(row=tr_pr, column=1, value="TOTAL")
-ws_pr.cell(row=tr_pr, column=2).value = f"=SUM(B6:B{tr_pr-1})"
-ws_pr.cell(row=tr_pr, column=3).value = f"=SUM(C6:C{tr_pr-1})"
-ws_pr.cell(row=tr_pr, column=4).value = f"=SUM(D6:D{tr_pr-1})"
+ws_pr.cell(row=tr_pr, column=2).value = f"=SUM(B6:B{tr_pr-1})" if cert_data else 0
+ws_pr.cell(row=tr_pr, column=3).value = f"=SUM(C6:C{tr_pr-1})" if cert_data else 0
+ws_pr.cell(row=tr_pr, column=4).value = f"=SUM(D6:D{tr_pr-1})" if cert_data else 0
 style_rows(ws_pr, 6, tr_pr, 4, money_cols=[2, 4])
 style_total(ws_pr, tr_pr, 4, money_cols=[2, 4])
 ws_pr.column_dimensions['A'].width = 42
@@ -759,6 +759,13 @@ if _principal is None or YEAR == _principal:
     output = os.path.join(BASE, 'ECO_STRUCT_Datos.xlsx')
 else:
     output = os.path.join(BASE, 'ECO_STRUCT_Datos_%d.xlsx' % YEAR)
+
+# Si este año acaba de pasar a ser el principal, borra el Excel con sufijo que
+# quedó de cuando no lo era (evita dejar una copia vieja en la carpeta).
+if _principal is not None and YEAR == _principal:
+    _viejo = os.path.join(BASE, 'ECO_STRUCT_Datos_%d.xlsx' % YEAR)
+    if os.path.exists(_viejo):
+        os.remove(_viejo)
 wb.save(output)
 print(f'\nExcel creado: {output}')
 print(f'  - Certificaciones: {len(cert_data)} proyectos')

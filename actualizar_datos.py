@@ -108,6 +108,14 @@ def main():
             print('ERROR: no se pudo regenerar el dashboard v2 del año %d' % anio)
             return 1
 
+    # Si el año principal ha cambiado, borra los dashboard_<año>.html que
+    # quedaron de cuando ese año no era el principal.
+    for _pat in ('dashboard_%d.html' % principal, 'dashboard_v2_%d.html' % principal):
+        _p = os.path.join(BASE, _pat)
+        if os.path.exists(_p):
+            os.remove(_p)
+            print('Borrado fichero antiguo: %s' % _pat)
+
     print('\nLISTO: datos y dashboards actualizados para los años %s' % ', '.join(str(a) for a in anios))
     return 0
 
